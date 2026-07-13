@@ -1,0 +1,1070 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JavaLogic — Technical Assessment</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0a0e14; --panel:#11161f; --panel-2:#0d1219;
+  --border:#1f2733; --border-soft:#182030;
+  --text:#d5dae3; --muted:#6b7685;
+  --blue:#4fc3f7; --green:#7ee787; --red:#ff6b6b; --amber:#f0a868; --violet:#c792ea;
+  --mono:'JetBrains Mono','Courier New',monospace; --sans:'Inter',-apple-system,sans-serif;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{background:var(--bg); color:var(--text); font-family:var(--sans); min-height:100vh;
+  background-image:radial-gradient(ellipse 900px 500px at 15% -10%, rgba(79,195,247,0.07), transparent),
+  radial-gradient(ellipse 700px 500px at 100% 10%, rgba(199,146,234,0.05), transparent);}
+::selection{background:rgba(79,195,247,0.25);}
+.screen{display:none; min-height:100vh;}
+.screen.active{display:flex; flex-direction:column;}
+button{font-family:var(--mono); cursor:pointer;}
+input,textarea{font-family:var(--mono);}
+::-webkit-scrollbar{width:10px; height:10px;}
+::-webkit-scrollbar-track{background:var(--panel-2);}
+::-webkit-scrollbar-thumb{background:var(--border); border-radius:6px;}
+
+/* ===== LOADING OVERLAY ===== */
+#loadingOverlay{
+  position:fixed; inset:0; background:var(--bg); z-index:999; display:none;
+  align-items:center; justify-content:center; flex-direction:column; gap:16px;
+}
+#loadingOverlay.active{display:flex;}
+.spinner{width:34px; height:34px; border-radius:50%; border:3px solid var(--border-soft); border-top-color:var(--blue); animation:spin 0.8s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.load-text{font-family:var(--mono); font-size:13px; color:var(--muted);}
+.load-text .dots::after{content:''; animation:dots 1.2s steps(4,end) infinite;}
+@keyframes dots{0%{content:''} 25%{content:'.'} 50%{content:'..'} 75%{content:'...'} 100%{content:''}}
+
+/* ===== START SCREEN ===== */
+#screen-start{align-items:center; justify-content:center; padding:24px;}
+.boot-card{width:100%; max-width:660px; background:var(--panel); border:1px solid var(--border); border-radius:10px; overflow:hidden; box-shadow:0 30px 80px -20px rgba(0,0,0,0.6);}
+.boot-titlebar{display:flex; align-items:center; gap:8px; padding:10px 14px; background:var(--panel-2); border-bottom:1px solid var(--border);}
+.dot{width:11px; height:11px; border-radius:50%;}
+.dot.r{background:#ff5f56;} .dot.y{background:#ffbd2e;} .dot.g{background:#27c93f;}
+.boot-titlebar span{margin-left:8px; font-family:var(--mono); font-size:12px; color:var(--muted);}
+.boot-body{padding:32px 28px 28px;}
+.prompt-line{font-family:var(--mono); font-size:14px; color:var(--muted); margin-bottom:4px;}
+.prompt-line .sym{color:var(--green);}
+.type-line{font-family:var(--mono); font-size:15px; color:var(--text); margin-bottom:22px; border-right:2px solid var(--blue);
+  display:inline-block; white-space:nowrap; overflow:hidden; animation:typing 1.8s steps(42,end) 1 both, blink-caret .9s step-end infinite;}
+@keyframes typing{from{width:0} to{width:42ch}}
+@keyframes blink-caret{50%{border-color:transparent}}
+h1.brand{font-family:var(--mono); font-size:26px; font-weight:700; margin:0 0 6px; letter-spacing:-0.5px;}
+h1.brand .acc{color:var(--blue);}
+.sub{color:var(--muted); font-size:13.5px; margin:0 0 22px; line-height:1.6;}
+.meta-row{display:flex; gap:10px; flex-wrap:wrap; margin-bottom:22px;}
+.meta-chip{font-family:var(--mono); font-size:12px; color:var(--text); background:var(--panel-2); border:1px solid var(--border-soft); padding:7px 12px; border-radius:6px; display:flex; align-items:center; gap:6px;}
+.meta-chip .k{color:var(--amber);}
+.section-summary{display:flex; gap:12px; margin-bottom:22px; flex-wrap:wrap;}
+.sec-card{flex:1; min-width:200px; background:var(--panel-2); border:1px solid var(--border-soft); border-radius:7px; padding:12px 14px;}
+.sec-card .sc-title{font-family:var(--mono); font-size:11.5px; color:var(--blue); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:4px;}
+.sec-card.tech .sc-title{color:var(--violet);}
+.sec-card .sc-desc{font-size:12px; color:var(--muted); line-height:1.6;}
+label.field-label{display:block; font-family:var(--mono); font-size:12px; color:var(--muted); margin-bottom:8px;}
+.name-input-wrap{display:flex; align-items:center; gap:8px; background:var(--panel-2); border:1px solid var(--border-soft); border-radius:6px; padding:12px 14px; margin-bottom:22px;}
+.name-input-wrap .sym{color:var(--green); font-family:var(--mono);}
+#candidateName{flex:1; background:transparent; border:none; outline:none; color:var(--text); font-size:14px;}
+#candidateName::placeholder{color:#3d4552;}
+.btn-primary{width:100%; padding:14px 18px; border-radius:7px; border:1px solid var(--green);
+  background:linear-gradient(180deg, rgba(126,231,135,0.14), rgba(126,231,135,0.06)); color:var(--green);
+  font-size:14px; font-weight:600; letter-spacing:0.2px; display:flex; align-items:center; justify-content:center; gap:8px;
+  transition:transform .12s ease, background .12s ease;}
+.btn-primary:hover{background:rgba(126,231,135,0.16); transform:translateY(-1px);}
+.btn-primary:disabled{opacity:0.35; cursor:not-allowed; transform:none;}
+.rules-note{margin-top:16px; font-size:11.5px; color:var(--muted); line-height:1.7; font-family:var(--mono);}
+.rules-note b{color:var(--text); font-weight:500;}
+
+/* ===== TEST SCREEN ===== */
+#screen-test{flex-direction:column;}
+.ide-topbar{display:flex; align-items:center; justify-content:space-between; padding:0 18px; height:52px; background:var(--panel-2); border-bottom:1px solid var(--border); flex-shrink:0; gap:12px;}
+.ide-brand{display:flex; align-items:center; gap:10px; font-family:var(--mono); font-size:13px; color:var(--text); min-width:0;}
+.ide-brand .bars{color:var(--blue); font-size:16px;}
+.ide-brand span.who{color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.timer-box{display:flex; align-items:center; gap:8px; font-family:var(--mono); background:var(--panel); border:1px solid var(--border-soft); padding:7px 14px; border-radius:6px; flex-shrink:0;}
+.timer-box .lbl{font-size:10.5px; color:var(--muted); text-transform:uppercase; letter-spacing:1px;}
+.timer-box .clock{font-size:15px; font-weight:700; color:var(--green); letter-spacing:1px;}
+.timer-box.warn .clock{color:var(--amber);}
+.timer-box.danger .clock{color:var(--red); animation:pulse 1s infinite;}
+@keyframes pulse{0%,100%{opacity:1} 50%{opacity:0.4}}
+.tabs-row{display:flex; overflow-x:auto; background:var(--panel-2); border-bottom:1px solid var(--border); flex-shrink:0;}
+.tab{font-family:var(--mono); font-size:12px; padding:10px 15px; color:var(--muted); border-right:1px solid var(--border); white-space:nowrap; display:flex; align-items:center; gap:7px;}
+.tab.active{color:var(--blue); background:var(--bg); border-top:2px solid var(--blue);}
+.tab .dotstat{width:6px; height:6px; border-radius:50%; background:#3d4552; flex-shrink:0;}
+.tab.done .dotstat{background:var(--green);}
+.ide-body{display:flex; flex:1; min-height:0;}
+.side-nav{width:210px; flex-shrink:0; background:var(--panel-2); border-right:1px solid var(--border); padding:16px 12px; overflow-y:auto;}
+.side-nav .side-title{font-family:var(--mono); font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:1.5px; margin:16px 4px 8px;}
+.side-nav .side-title:first-child{margin-top:2px;}
+.qnav-item{display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius:6px; margin-bottom:3px; font-family:var(--mono); font-size:12px; color:var(--muted); border:1px solid transparent;}
+.qnav-item .num{width:20px; height:18px; border-radius:4px; background:var(--panel); border:1px solid var(--border-soft); font-size:10px; display:flex; align-items:center; justify-content:center; flex-shrink:0;}
+.qnav-item.current{color:var(--text); background:var(--bg); border-color:var(--border-soft);}
+.qnav-item.answered .num{background:rgba(126,231,135,0.14); border-color:var(--green); color:var(--green);}
+.main-panel{flex:1; overflow-y:auto; padding:26px 32px 60px; min-width:0;}
+.q-header{display:flex; align-items:baseline; justify-content:space-between; margin-bottom:14px; flex-wrap:wrap; gap:8px;}
+.q-header .qtag{font-family:var(--mono); font-size:11px; color:var(--violet); letter-spacing:1px; text-transform:uppercase;}
+.q-header h2{font-size:16px; margin:2px 0 0; font-weight:600; color:var(--text);}
+.q-header .pts{font-family:var(--mono); font-size:11px; color:var(--amber); background:rgba(240,168,104,0.1); border:1px solid rgba(240,168,104,0.35); padding:4px 10px; border-radius:20px;}
+.code-editor{background:var(--panel); border:1px solid var(--border); border-radius:8px; overflow:hidden; margin-bottom:22px;}
+.code-editor .ce-head{padding:9px 14px; background:var(--panel-2); border-bottom:1px solid var(--border); font-family:var(--mono); font-size:11.5px; color:var(--muted); display:flex; align-items:center; gap:8px;}
+.code-editor .ce-head .filedot{color:var(--amber);}
+.code-lines{font-family:var(--mono); font-size:13.3px; line-height:1.82; padding:14px 0; overflow-x:auto;}
+.code-line{display:flex; white-space:pre;}
+.ln{width:34px; flex-shrink:0; text-align:right; color:#3d4552; padding-right:16px; user-select:none;}
+.code-content{padding-right:20px;}
+.kw{color:var(--violet);} .tp{color:var(--blue);} .str{color:var(--green);} .cm{color:var(--muted); font-style:italic;} .nm{color:var(--amber);} .mt{color:#82aaff;}
+.predict-panel{background:var(--panel); border:1px solid var(--border); border-radius:8px; padding:18px 18px 8px;}
+.predict-panel .pp-label{font-family:var(--mono); font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:1px; margin-bottom:14px; display:flex; align-items:center; gap:8px;}
+.predict-panel .pp-label .car{color:var(--green);}
+.opt{display:flex; align-items:center; gap:12px; padding:12px 14px; border:1px solid var(--border-soft); border-radius:6px; margin-bottom:10px; font-family:var(--mono); font-size:13px; background:var(--panel-2); transition:border-color .12s, background .12s;}
+.opt:hover{border-color:#33404f;}
+.opt.selected{border-color:var(--blue); background:rgba(79,195,247,0.07);}
+.opt .box{width:16px; height:16px; border-radius:3px; border:1px solid var(--muted); flex-shrink:0; display:flex; align-items:center; justify-content:center; font-size:10px;}
+.opt.selected .box{border-color:var(--blue); color:var(--blue); background:rgba(79,195,247,0.12);}
+.opt .otag{color:var(--muted); flex-shrink:0;}
+.opt.selected .otag{color:var(--blue);}
+.terminal-input-wrap{background:var(--panel-2); border:1px solid var(--border-soft); border-radius:6px; padding:12px 14px; margin-bottom:14px; display:flex; align-items:center; gap:10px;}
+.terminal-input-wrap .sym{color:var(--green); flex-shrink:0;}
+.terminal-input-wrap input{flex:1; background:transparent; border:none; outline:none; color:var(--text); font-size:13.5px;}
+.terminal-input-wrap input::placeholder{color:#3d4552;}
+.coding-hint{font-family:var(--mono); font-size:11px; color:var(--muted); margin:-4px 0 14px; line-height:1.6;}
+.problem-statement{padding:16px 18px; font-size:13px; color:var(--text); line-height:1.75; border-top:1px solid var(--border-soft);}
+.problem-statement b{color:var(--blue);}
+.code-write-editor{border:1px solid var(--border-soft); border-radius:7px; overflow:hidden; margin-bottom:14px; background:var(--panel-2);}
+.cwe-head{padding:8px 12px; background:var(--panel-2); border-bottom:1px solid var(--border-soft); font-family:var(--mono); font-size:11px; color:var(--muted); display:flex; align-items:center; gap:8px;}
+.cwe-head .cwe-hint{color:#3d4552;}
+.code-textarea{width:100%; min-height:260px; resize:vertical; background:var(--panel-2); color:var(--text); border:none; outline:none; padding:14px; font-family:var(--mono); font-size:13px; line-height:1.7; tab-size:4;}
+.btn-run{width:100%; padding:12px 18px; border-radius:7px; border:1px solid var(--blue); background:rgba(79,195,247,0.1); color:var(--blue); font-size:13px; font-weight:600; margin-bottom:14px;}
+.btn-run:hover:not(:disabled){background:rgba(79,195,247,0.18);}
+.btn-run:disabled{opacity:0.5; cursor:not-allowed;}
+.test-results{margin-bottom:6px;}
+.test-hint{font-family:var(--mono); font-size:12px; color:var(--muted); padding:10px 2px;}
+.test-case{border:1px solid var(--border-soft); border-radius:6px; padding:10px 14px; margin-bottom:10px; background:var(--panel-2);}
+.test-case.pass{border-color:var(--green);}
+.test-case.fail{border-color:var(--red);}
+.test-case .tc-head{font-family:var(--mono); font-size:12px; color:var(--text); display:flex; justify-content:space-between; margin-bottom:6px;}
+.test-case .tc-status{font-weight:700;}
+.test-case.pass .tc-status{color:var(--green);}
+.test-case.fail .tc-status{color:var(--red);}
+.test-case.pending .tc-status{color:var(--muted);}
+.test-case .tc-row{font-family:var(--mono); font-size:11.5px; color:var(--muted); margin-bottom:3px; word-break:break-word;}
+.test-case .tc-row code{color:var(--text); background:var(--panel); padding:1px 5px; border-radius:3px;}
+.nav-buttons{display:flex; justify-content:space-between; margin-top:24px; gap:12px;}
+.btn-ghost{padding:11px 20px; border-radius:6px; border:1px solid var(--border-soft); background:var(--panel); color:var(--muted); font-size:13px;}
+.btn-ghost:hover:not(:disabled){color:var(--text); border-color:#33404f;}
+.btn-ghost:disabled{opacity:0.3; cursor:not-allowed;}
+.btn-submit{padding:11px 22px; border-radius:6px; border:1px solid var(--green); background:rgba(126,231,135,0.1); color:var(--green); font-size:13px; font-weight:600;}
+.btn-submit:hover{background:rgba(126,231,135,0.18);}
+.btn-next{padding:11px 22px; border-radius:6px; border:1px solid var(--blue); background:rgba(79,195,247,0.08); color:var(--blue); font-size:13px; font-weight:600;}
+.btn-next:hover{background:rgba(79,195,247,0.15);}
+
+/* ===== RESULTS ===== */
+#screen-results{justify-content:flex-start; padding:36px 20px 80px; align-items:center;}
+.results-wrap{width:100%; max-width:780px;}
+.score-card{background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:30px; margin-bottom:24px; display:flex; align-items:center; gap:28px; flex-wrap:wrap;}
+.score-ring{width:110px; height:110px; border-radius:50%; flex-shrink:0; display:flex; align-items:center; justify-content:center; flex-direction:column; border:6px solid var(--border-soft);}
+.score-ring .big{font-family:var(--mono); font-size:24px; font-weight:700; color:var(--green);}
+.score-ring .small{font-family:var(--mono); font-size:9.5px; color:var(--muted);}
+.score-info h2{margin:0 0 8px; font-size:19px; font-family:var(--mono);}
+.score-info .verdict{font-family:var(--mono); font-size:12.5px; color:var(--muted); line-height:1.8;}
+.score-info .verdict b{color:var(--text);}
+.breakdown-row{display:flex; gap:10px; margin-bottom:24px; flex-wrap:wrap;}
+.bd-card{flex:1; min-width:180px; background:var(--panel); border:1px solid var(--border); border-radius:8px; padding:14px 16px;}
+.bd-card .bd-title{font-family:var(--mono); font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:6px;}
+.bd-card .bd-val{font-family:var(--mono); font-size:20px; font-weight:700; color:var(--text);}
+.bd-card .bd-val span{font-size:12px; color:var(--muted); font-weight:400;}
+.buildlog{background:var(--panel-2); border:1px solid var(--border); border-radius:8px; padding:16px 18px; margin-bottom:26px; font-family:var(--mono); font-size:11.5px; color:var(--muted); line-height:1.95; max-height:260px; overflow-y:auto;}
+.buildlog .ok{color:var(--green);} .buildlog .fail{color:var(--red);}
+.review-item{background:var(--panel); border:1px solid var(--border); border-radius:8px; margin-bottom:16px; overflow:hidden;}
+.review-head{padding:12px 16px; display:flex; align-items:center; justify-content:space-between; background:var(--panel-2); border-bottom:1px solid var(--border); gap:8px; flex-wrap:wrap;}
+.review-head .rt{font-family:var(--mono); font-size:12.5px; color:var(--text);}
+.badge{font-family:var(--mono); font-size:10.5px; padding:3px 9px; border-radius:20px; font-weight:600; letter-spacing:0.5px;}
+.badge.pass{color:var(--green); background:rgba(126,231,135,0.12); border:1px solid var(--green);}
+.badge.fail{color:var(--red); background:rgba(255,107,107,0.12); border:1px solid var(--red);}
+.review-body{padding:16px;}
+.review-body .rrow{font-family:var(--mono); font-size:12.5px; margin-bottom:6px; color:var(--muted);}
+.review-body .rrow b{color:var(--text); font-weight:500;}
+.review-body .expl{margin-top:10px; padding:10px 12px; background:var(--panel-2); border-left:3px solid var(--blue); border-radius:4px; font-size:12px; color:var(--text); line-height:1.7;}
+.review-body .expl .cm{color:var(--muted);}
+.restart-btn{display:block; width:100%; max-width:780px; margin-top:6px; padding:13px; border-radius:7px; border:1px solid var(--border-soft); background:var(--panel); color:var(--muted); font-size:12.5px;}
+.restart-btn:hover{color:var(--text); border-color:#33404f;}
+
+@media (max-width:780px){
+  .side-nav{display:none;}
+  .main-panel{padding:20px 16px 48px;}
+  .score-card{flex-direction:column; text-align:center;}
+}
+@media (prefers-reduced-motion: reduce){*{animation:none !important; transition:none !important;}}
+:focus-visible{outline:2px solid var(--blue); outline-offset:2px;}
+</style>
+</head>
+<body>
+
+<div id="loadingOverlay">
+  <div class="spinner"></div>
+  <div class="load-text">Starting Java engine, please wait<span class="dots"></span></div>
+</div>
+
+<!-- ============ START SCREEN ============ -->
+<div id="screen-start" class="screen active">
+  <div class="boot-card">
+    <div class="boot-titlebar">
+      <div class="dot r"></div><div class="dot y"></div><div class="dot g"></div>
+      <span>bash — 80×24</span>
+    </div>
+    <div class="boot-body">
+      <div class="prompt-line"><span class="sym">$</span> java -version</div>
+      <div class="type-line">openjdk version "21" — assessment module loaded</div>
+      <h1 class="brand">Java<span class="acc">Logic</span>.test</h1>
+      <p class="sub">20 questions, auto-graded. The first 15 test how well you read Java's evaluation rules; the last 5 hand you a real problem — you write the Java program yourself and it's compiled and run against 2 hidden-ish test cases per question, just like a real judge.</p>
+      <div class="meta-row">
+        <div class="meta-chip"><span class="k">⏱</span> 1:30:00 limit</div>
+        <div class="meta-chip"><span class="k">#</span> 20 questions</div>
+        <div class="meta-chip"><span class="k">✓</span> auto-graded on exact output</div>
+        <div class="meta-chip"><span class="k">Σ</span> scored / 100</div>
+      </div>
+      <div class="section-summary">
+        <div class="sec-card">
+          <div class="sc-title">Part 1 · Logical Reasoning</div>
+          <div class="sc-desc">15 questions · 4 pts each (60 total)<br>Predict the exact console output of short Java snippets — string pool, statics, overloads, boxing, exceptions.</div>
+        </div>
+        <div class="sec-card tech">
+          <div class="sc-title">Part 2 · Technical Programs</div>
+          <div class="sc-desc">5 questions · 8 pts each (40 total)<br>Write real Java programs — sorting, recursion, strings, OOP. Your code is compiled and run against 2 test cases each; both must pass for full credit.</div>
+        </div>
+      </div>
+      <label class="field-label" for="candidateName">candidate.name =</label>
+      <div class="name-input-wrap">
+        <span class="sym">&gt;</span>
+        <input type="text" id="candidateName" placeholder="type your name…" autocomplete="off">
+      </div>
+      <button class="btn-primary" id="startBtn" disabled>▶ ./start_test.sh</button>
+      <div class="rules-note">
+        <b>Rules:</b> one question per screen · revisit any question before submitting · auto-submits when the clock hits 0:00 · Part 2 code is compiled and run for real — hit "Run &amp; Test Code" any time to check, and it's also auto-run on submit against your latest saved code.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ TEST SCREEN ============ -->
+<div id="screen-test" class="screen">
+  <div class="ide-topbar">
+    <div class="ide-brand"><span class="bars">⎇</span> JavaLogic IDE <span class="who">— <span id="candNameDisplay"></span></span></div>
+    <div class="timer-box" id="timerBox">
+      <span class="lbl">Time left</span>
+      <span class="clock" id="clockDisplay">1:30:00</span>
+    </div>
+  </div>
+  <div class="tabs-row" id="tabsRow"></div>
+  <div class="ide-body">
+    <div class="side-nav">
+      <div class="side-title">Part 1 · Logical</div>
+      <div id="qnavList1"></div>
+      <div class="side-title">Part 2 · Programs</div>
+      <div id="qnavList2"></div>
+    </div>
+    <div class="main-panel">
+      <div class="q-header">
+        <div>
+          <div class="qtag" id="qtag">Question 1 / 20</div>
+          <h2 id="qtitle"></h2>
+        </div>
+        <div class="pts" id="qpts"></div>
+      </div>
+      <div class="code-editor">
+        <div class="ce-head"><span class="filedot">●</span> <span id="ceFileName"></span></div>
+        <div class="code-lines" id="codeLines"></div>
+        <div class="problem-statement" id="problemStatement" style="display:none;"></div>
+      </div>
+      <div class="predict-panel">
+        <div class="pp-label" id="ppLabel"><span class="car">&gt;</span> Predict the console output</div>
+        <div id="mcqArea"></div>
+        <div id="codingArea" style="display:none;">
+          <div class="code-write-editor">
+            <div class="cwe-head"><span class="filedot">●</span> Main.java <span class="cwe-hint">— write your solution here</span></div>
+            <textarea id="codeInput" class="code-textarea" spellcheck="false" autocomplete="off"></textarea>
+          </div>
+          <button class="btn-run" id="runTestsBtn" type="button">▶ Run &amp; Test Code</button>
+          <div id="testResults" class="test-results"></div>
+          <div class="coding-hint">// your code is compiled and run against 2 test cases · both must pass for full credit · re-run any time before submitting</div>
+        </div>
+      </div>
+      <div class="nav-buttons">
+        <button class="btn-ghost" id="prevBtn">← Previous</button>
+        <button class="btn-next" id="nextBtn">Next →</button>
+        <button class="btn-submit" id="submitBtn" style="display:none;">$ ./submit.sh — Finish Test</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ RESULTS SCREEN ============ -->
+<div id="screen-results" class="screen">
+  <div class="results-wrap">
+    <div class="score-card">
+      <div class="score-ring" id="scoreRing">
+        <div class="big" id="scoreBig">0</div>
+        <div class="small">/ 100</div>
+      </div>
+      <div class="score-info">
+        <h2 id="resultsGreeting">Build complete.</h2>
+        <div class="verdict" id="verdictText"></div>
+      </div>
+    </div>
+    <div class="breakdown-row">
+      <div class="bd-card">
+        <div class="bd-title">Part 1 · Logical</div>
+        <div class="bd-val" id="bdPart1">0<span>/15 correct</span></div>
+      </div>
+      <div class="bd-card">
+        <div class="bd-title">Part 2 · Programs</div>
+        <div class="bd-val" id="bdPart2">0<span>/5 correct</span></div>
+      </div>
+      <div class="bd-card">
+        <div class="bd-title">Time used</div>
+        <div class="bd-val" id="bdTime">00:00</div>
+      </div>
+    </div>
+    <div class="buildlog" id="buildLog"></div>
+    <div id="reviewList"></div>
+    <button class="restart-btn" id="restartBtn">$ ./start_test.sh --retry</button>
+  </div>
+</div>
+
+<script>
+/* ================= QUESTION DATA ================= */
+const questions = [
+/* ---------- PART 1: LOGICAL (MCQ), 4 pts each ---------- */
+{ section:"logical", type:"mcq", points:4,
+  file:"Q1_StringPool.java", title:"String identity vs. equality",
+  code:[
+`<span class="tp">String</span> a = <span class="str">"hello"</span>;`,
+`<span class="tp">String</span> b = <span class="str">"hello"</span>;`,
+`<span class="tp">String</span> c = <span class="kw">new</span> <span class="tp">String</span>(<span class="str">"hello"</span>);`,
+`System.out.println(a == b);`,
+`System.out.println(a == c);`,
+`System.out.println(a.equals(c));`],
+  options:["true, false, true","true, true, true","false, false, true","true, false, false"], correct:0,
+  explanation:`String literals are interned in the string pool, so <span class="mt">a</span> and <span class="mt">b</span> reference the exact same object <span class="cm">// true</span>. <span class="mt">new String(...)</span> always allocates a fresh heap object, so <span class="mt">a == c</span> compares different references <span class="cm">// false</span>. <span class="mt">.equals()</span> compares content <span class="cm">// true</span>.`
+},
+{ section:"logical", type:"mcq", points:4,
+  file:"Q2_StaticState.java", title:"Static fields are shared, not per-instance",
+  code:[
+`<span class="kw">class</span> <span class="tp">Counter</span> {`,
+`    <span class="kw">static</span> <span class="tp">int</span> count = 0;`,
+`    Counter() { count++; }`,
+`}`,``,
+`<span class="kw">public class</span> <span class="tp">Main</span> {`,
+`    <span class="kw">public static void</span> main(<span class="tp">String</span>[] args) {`,
+`        <span class="kw">new</span> Counter();`,
+`        <span class="kw">new</span> Counter();`,
+`        Counter c3 = <span class="kw">new</span> Counter();`,
+`        System.out.println(Counter.count);`,
+`        System.out.println(c3.count);`,
+`    }`,`}`],
+  options:["3, 3","1, 1","3, 1","Compilation error"], correct:0,
+  explanation:`<span class="mt">count</span> is <span class="kw">static</span>, so it lives once per class, not once per object. Three instances are created, incrementing the shared field to <span class="nm">3</span>. Reading it through <span class="mt">c3.count</span> still returns the same shared value.`
+},
+{ section:"logical", type:"mcq", points:4,
+  file:"Q3_Overload.java", title:"Widening beats autoboxing in overload resolution",
+  code:[
+`<span class="kw">public class</span> <span class="tp">Main</span> {`,
+`    <span class="kw">static void</span> show(<span class="tp">long</span> x) {`,
+`        System.out.println(<span class="str">"long: "</span> + x);`,
+`    }`,
+`    <span class="kw">static void</span> show(<span class="tp">Integer</span> x) {`,
+`        System.out.println(<span class="str">"Integer: "</span> + x);`,
+`    }`,
+`    <span class="kw">public static void</span> main(<span class="tp">String</span>[] args) {`,
+`        show(10);`,
+`    }`,`}`],
+  options:["long: 10","Integer: 10","Compilation error — ambiguous call","long: 10.0"], correct:0,
+  explanation:`Overload resolution tries an exact match first, then widening, then autoboxing. There's no <span class="mt">show(int)</span>, so Java takes the widening path <span class="tp">int</span> → <span class="tp">long</span> before it would ever try boxing to <span class="tp">Integer</span>.`
+},
+{ section:"logical", type:"mcq", points:4,
+  file:"Q4_TryFinally.java", title:"A return value is captured before finally runs",
+  code:[
+`<span class="kw">public class</span> <span class="tp">Main</span> {`,
+`    <span class="kw">static int</span> test() {`,
+`        <span class="tp">int</span> x = 10;`,
+`        <span class="kw">try</span> {`,
+`            <span class="kw">return</span> x;`,
+`        } <span class="kw">finally</span> {`,
+`            x = 20;`,
+`        }`,
+`    }`,
+`    <span class="kw">public static void</span> main(<span class="tp">String</span>[] args) {`,
+`        System.out.println(test());`,
+`    }`,`}`],
+  options:["10","20","Compilation error","0"], correct:0,
+  explanation:`At <span class="mt">return x;</span> the value <span class="nm">10</span> is set aside as the return value before <span class="kw">finally</span> runs. <span class="kw">finally</span> then mutates <span class="mt">x</span> to <span class="nm">20</span>, but since <span class="tp">int</span> is returned by value, that later change has no effect on what's already queued to be returned.`
+},
+{ section:"logical", type:"mcq", points:4,
+  file:"Q5_IncrementOrder.java", title:"Evaluation order of pre/post increment",
+  code:[
+`<span class="kw">public class</span> <span class="tp">Main</span> {`,
+`    <span class="kw">public static void</span> main(<span class="tp">String</span>[] args) {`,
+`        <span class="tp">int</span> i = 5;`,
+`        i = i++ + ++i;`,
+`        System.out.println(i);`,
+`    }`,`}`],
+  options:["12","11","13","10"], correct:0,
+  explanation:`<span class="mt">i++</span> yields <span class="nm">5</span> then bumps <span class="mt">i</span> to <span class="nm">6</span>. <span class="mt">++i</span> increments first — <span class="mt">i</span> becomes <span class="nm">7</span> — and yields <span class="nm">7</span>. <span class="nm">5 + 7 = 12</span> is assigned back to <span class="mt">i</span>.`
+},
+{ section:"logical", type:"mcq", points:4,
+  file:"Q6_ArrayDefaults.java", title:"Default values in arrays",
+  code:[
+`<span class="kw">public class</span> <span class="tp">Main</span> {`,
+`    <span class="kw">public static void</span> main(<span class="tp">String</span>[] args) {`,
+`        <span class="tp">int</span>[] arr = <span class="kw">new</span> <span class="tp">int</span>[3];`,
+`        <span class="tp">boolean</span>[] flags = <span class="kw">new</span> <span class="tp">boolean</span>[2];`,
+`        System.out.println(arr[0]);`,
+`        System.out.println(flags[0]);`,
+`    }`,`}`],
+  options:["0, false","null, false","0, null","Compilation error"], correct:0,
+  explanation:`Java auto-initializes array elements to their type's default: numeric types get <span class="nm">0</span>, booleans get <span class="kw">false</span>, object references get <span class="kw">null</span>. No explicit init needed.`
+},
+{ section:"logical", type:"mcq", points:4,
+  file:"Q7_TernaryPromotion.java", title:"Ternary operator numeric promotion",
+  code:[
+`<span class="kw">public class</span> <span class="tp">Main</span> {`,
+`    <span class="kw">public static void</span> main(<span class="tp">String</span>[] args) {`,
+`        <span class="tp">int</span> a = 5;`,
+`        <span class="tp">double</span> b = 10.5;`,
+`        System.out.println(<span class="kw">true</span> ? a : b);`,
+`    }`,`}`],
+  options:["5.0","5","10.5","Compilation error"], correct:0,
+  explanation:`When the two branches of <span class="mt">?:</span> have different numeric types, Java promotes both branches to a common type — <span class="tp">double</span> — at compile time. Even though the <span class="mt">a</span> branch runs, the result type is already fixed, so it prints <span class="nm">5.0</span>.`
+},
+{ section:"logical", type:"mcq", points:4,
+  file:"Q8_IntegerCache.java", title:"Integer caching and ==",
+  code:[
+`<span class="kw">public class</span> <span class="tp">Main</span> {`,
+`    <span class="kw">public static void</span> main(<span class="tp">String</span>[] args) {`,
+`        <span class="tp">Integer</span> a = 100, b = 100;`,
+`        <span class="tp">Integer</span> c = 200, d = 200;`,
+`        System.out.println(a == b);`,
+`        System.out.println(c == d);`,
+`    }`,`}`],
+  options:["true, false","false, false","true, true","false, true"], correct:0,
+  explanation:`Java caches boxed <span class="tp">Integer</span> values from <span class="nm">-128</span> to <span class="nm">127</span>. <span class="nm">100</span> is in range, so <span class="mt">a</span> and <span class="mt">b</span> share a cached object <span class="cm">// true</span>. <span class="nm">200</span> is outside the cache, so <span class="mt">c</span> and <span class="mt">d</span> are separate objects <span class="cm">// false</span>.`
+},
+{ section:"logical", type:"mcq", points:4,
+  file:"Q9_DynamicDispatch.java", title:"Overriding and dynamic dispatch",
+  code:[
+`<span class="kw">class</span> <span class="tp">Animal</span> {`,
+`    <span class="tp">String</span> sound() { <span class="kw">return</span> <span class="str">"..."</span>; }`,
+`}`,
+`<span class="kw">class</span> <span class="tp">Dog</span> <span class="kw">extends</span> <span class="tp">Animal</span> {`,
+`    <span class="tp">String</span> sound() { <span class="kw">return</span> <span class="str">"Bark"</span>; }`,
+`}`,
+`<span class="kw">public class</span> <span class="tp">Main</span> {`,
+`    <span class="kw">public static void</span> main(<span class="tp">String</span>[] args) {`,
+`        Animal a = <span class="kw">new</span> Dog();`,
+`        System.out.println(a.sound());`,
+`    }`,`}`],
+  options:["Bark","...","Compilation error","ClassCastException"], correct:0,
+  explanation:`Method calls resolve at runtime based on the actual object type, not the reference type. <span class="mt">a</span> is declared <span class="tp">Animal</span> but holds a <span class="tp">Dog</span>, so the overridden <span class="mt">sound()</span> in <span class="tp">Dog</span> runs.`
+},
+{ section:"logical", type:"mcq", points:4,
+  file:"Q10_ConcatPrecedence.java", title:"+ operator: arithmetic vs. concatenation",
+  code:[
+`<span class="kw">public class</span> <span class="tp">Main</span> {`,
+`    <span class="kw">public static void</span> main(<span class="tp">String</span>[] args) {`,
+`        System.out.println(1 + 2 + <span class="str">"3"</span>);`,
+`        System.out.println(<span class="str">"1"</span> + 2 + 3);`,
+`    }`,`}`],
+  options:["33, 123","123, 123","33, 33","15, 123"], correct:0,
+  explanation:`<span class="mt">+</span> evaluates left to right. <span class="nm">1 + 2</span> are both ints and add numerically to <span class="nm">3</span>, then <span class="mt">+"3"</span> concatenates as text → <span class="str">"33"</span>. Once a <span class="tp">String</span> appears first, every following <span class="mt">+</span> concatenates → <span class="str">"123"</span>.`
+},
+{ section:"logical", type:"mcq", points:4,
+  file:"Q11_Mutability.java", title:"String immutability vs. StringBuilder",
+  code:[
+`<span class="kw">public class</span> <span class="tp">Main</span> {`,
+`    <span class="kw">public static void</span> main(<span class="tp">String</span>[] args) {`,
+`        <span class="tp">String</span> s = <span class="str">"abc"</span>;`,
+`        s.concat(<span class="str">"def"</span>);`,
+`        <span class="tp">StringBuilder</span> sb = <span class="kw">new</span> <span class="tp">StringBuilder</span>(<span class="str">"abc"</span>);`,
+`        sb.append(<span class="str">"def"</span>);`,
+`        System.out.println(s);`,
+`        System.out.println(sb);`,
+`    }`,`}`],
+  options:["abc, abcdef","abcdef, abcdef","abc, abc","abcdef, abc"], correct:0,
+  explanation:`<span class="tp">String</span> is immutable — <span class="mt">concat()</span> returns a new string that's never assigned back, so <span class="mt">s</span> stays <span class="str">"abc"</span>. <span class="tp">StringBuilder</span> is mutable, so <span class="mt">append()</span> changes it in place.`
+},
+{ section:"logical", type:"mcq", points:4,
+  file:"Q12_NullArray.java", title:"Object arrays default to null, not empty objects",
+  code:[
+`<span class="kw">public class</span> <span class="tp">Main</span> {`,
+`    <span class="kw">public static void</span> main(<span class="tp">String</span>[] args) {`,
+`        <span class="tp">String</span>[] names = <span class="kw">new</span> <span class="tp">String</span>[3];`,
+`        System.out.println(names[0].length());`,
+`    }`,`}`],
+  options:["Throws NullPointerException at runtime","Prints 0","Compilation error","Prints null"], correct:0,
+  explanation:`An array of objects defaults every slot to <span class="kw">null</span>. Calling <span class="mt">.length()</span> on <span class="mt">names[0]</span>, which is <span class="kw">null</span>, throws a <span class="tp">NullPointerException</span> — the code compiles fine since this can't be known until runtime.`
+},
+{ section:"logical", type:"mcq", points:4,
+  file:"Q13_HashMapKeys.java", title:"HashMap does not allow duplicate keys",
+  code:[
+`<span class="kw">import</span> java.util.HashMap;`,
+`<span class="kw">public class</span> <span class="tp">Main</span> {`,
+`    <span class="kw">public static void</span> main(<span class="tp">String</span>[] args) {`,
+`        HashMap&lt;<span class="tp">String</span>, <span class="tp">Integer</span>&gt; map = <span class="kw">new</span> HashMap&lt;&gt;();`,
+`        map.put(<span class="str">"x"</span>, 1);`,
+`        map.put(<span class="str">"x"</span>, 2);`,
+`        System.out.println(map.get(<span class="str">"x"</span>));`,
+`        System.out.println(map.size());`,
+`    }`,`}`],
+  options:["2, 1","1, 1","1, 2","2, 2"], correct:0,
+  explanation:`Putting the same key again overwrites the previous value instead of adding a new entry. The second <span class="mt">put("x", 2)</span> replaces <span class="nm">1</span> with <span class="nm">2</span>, and the map still has just <span class="nm">1</span> entry.`
+},
+{ section:"logical", type:"mcq", points:4,
+  file:"Q14_UnboxingNPE.java", title:"Unboxing a null Integer",
+  code:[
+`<span class="kw">public class</span> <span class="tp">Main</span> {`,
+`    <span class="kw">public static void</span> main(<span class="tp">String</span>[] args) {`,
+`        <span class="tp">Integer</span> x = <span class="kw">null</span>;`,
+`        <span class="tp">int</span> y = x + 5;`,
+`        System.out.println(y);`,
+`    }`,`}`],
+  options:["Throws NullPointerException at runtime","Prints 5","Compilation error","Prints 0"], correct:0,
+  explanation:`Using <span class="mt">x</span> in arithmetic triggers unboxing (<span class="mt">x.intValue()</span>). Since <span class="mt">x</span> is <span class="kw">null</span>, that method call throws a <span class="tp">NullPointerException</span> at runtime, even though the code compiles cleanly.`
+},
+{ section:"logical", type:"mcq", points:4,
+  file:"Q15_CatchOrder.java", title:"Unreachable catch block",
+  code:[
+`<span class="kw">public class</span> <span class="tp">Main</span> {`,
+`    <span class="kw">public static void</span> main(<span class="tp">String</span>[] args) {`,
+`        <span class="kw">try</span> {`,
+`            <span class="kw">throw new</span> RuntimeException(<span class="str">"boom"</span>);`,
+`        } <span class="kw">catch</span> (Exception e) {`,
+`            System.out.println(<span class="str">"Caught: "</span> + e.getMessage());`,
+`        } <span class="kw">catch</span> (RuntimeException e) {`,
+`            System.out.println(<span class="str">"Runtime: "</span> + e.getMessage());`,
+`        }`,
+`    }`,`}`],
+  options:["Compilation error — unreachable catch block","Caught: boom","Runtime: boom","Both catch blocks execute"], correct:0,
+  explanation:`<span class="tp">RuntimeException</span> is a subclass of <span class="tp">Exception</span>. Catch blocks are checked top to bottom, and the broader <span class="mt">catch (Exception e)</span> already matches everything the second block would — the compiler flags it as unreachable and refuses to build.`
+},
+
+/* ---------- PART 2: TECHNICAL PROGRAMS (write & run real code), 8 pts each ---------- */
+{ section:"technical", type:"coding", points:8,
+  file:"T1_BubbleSort.java", title:"Sort an array of integers",
+  problem:`Write a complete Java program that:<br>
+    <b>1.</b> Reads one line of space-separated integers from standard input.<br>
+    <b>2.</b> Sorts them in ascending order.<br>
+    <b>3.</b> Prints the sorted numbers on one line, separated by single spaces (no leading/trailing space).`,
+  starter:`import java.util.*;
+
+public class Main {
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+        String line = sc.nextLine();
+
+        // TODO: parse the numbers, sort them ascending,
+        // and print them space-separated on one line
+
+    }
+}`,
+  testCases:[
+    { input:"5 3 8 1 9", expected:"1 3 5 8 9" },
+    { input:"10 -2 4 0 7", expected:"-2 0 4 7 10" }
+  ],
+  explanation:`A working solution splits the line on whitespace, parses each token to <span class="tp">int</span>, sorts the array (e.g. bubble sort or <span class="mt">Arrays.sort</span>), then prints the values space-separated. For <span class="nm">{5, 3, 8, 1, 9}</span> that's <span class="str">1 3 5 8 9</span>; for <span class="nm">{10, -2, 4, 0, 7}</span> that's <span class="str">-2 0 4 7 10</span>.`
+},
+{ section:"technical", type:"coding", points:8,
+  file:"T2_Factorial.java", title:"Compute a factorial",
+  problem:`Write a complete Java program that reads a single integer <b>n</b> from standard input and prints <b>n!</b> (n factorial). You may use recursion or a loop.`,
+  starter:`import java.util.*;
+
+public class Main {
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+        int n = sc.nextInt();
+
+        // TODO: compute n! and print it
+
+    }
+}`,
+  testCases:[
+    { input:"5", expected:"120" },
+    { input:"7", expected:"5040" }
+  ],
+  explanation:`Factorial multiplies <span class="mt">n</span> by every positive integer below it down to 1. <span class="nm">5! = 5×4×3×2×1 = 120</span> and <span class="nm">7! = 5040</span>. A recursive base case of <span class="mt">n &lt;= 1 → return 1</span> or an iterative loop both work.`
+},
+{ section:"technical", type:"coding", points:8,
+  file:"T3_Fibonacci.java", title:"Print the first n Fibonacci numbers",
+  problem:`Write a complete Java program that reads a single integer <b>n</b> from standard input and prints the first <b>n</b> numbers of the Fibonacci sequence (starting <b>0, 1, 1, 2, ...</b>), space-separated on one line.`,
+  starter:`import java.util.*;
+
+public class Main {
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+        int n = sc.nextInt();
+
+        // TODO: print the first n Fibonacci numbers,
+        // space-separated on one line
+
+    }
+}`,
+  testCases:[
+    { input:"6", expected:"0 1 1 2 3 5" },
+    { input:"8", expected:"0 1 1 2 3 5 8 13" }
+  ],
+  explanation:`Starting from <span class="nm">a=0, b=1</span>, each step prints <span class="mt">a</span> then advances the pair to <span class="mt">(b, a+b)</span>. For <span class="nm">n=6</span> that's <span class="str">0 1 1 2 3 5</span>; for <span class="nm">n=8</span> it continues to <span class="str">0 1 1 2 3 5 8 13</span>.`
+},
+{ section:"technical", type:"coding", points:8,
+  file:"T4_Palindrome.java", title:"Check whether a word is a palindrome",
+  problem:`Write a complete Java program that reads a single word from standard input and prints:<br>
+    • <b>"&lt;word&gt; is a palindrome"</b> if it reads the same forwards and backwards<br>
+    • <b>"&lt;word&gt; is not a palindrome"</b> otherwise`,
+  starter:`import java.util.*;
+
+public class Main {
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+        String str = sc.next();
+
+        // TODO: check if str is a palindrome and print
+        // "<str> is a palindrome" or "<str> is not a palindrome"
+
+    }
+}`,
+  testCases:[
+    { input:"madam", expected:"madam is a palindrome" },
+    { input:"hello", expected:"hello is not a palindrome" }
+  ],
+  explanation:`Building the reverse of the string (e.g. walking backwards with a loop, or <span class="mt">new StringBuilder(str).reverse()</span>) and comparing it to the original with <span class="mt">equals()</span> tells you whether it's a palindrome. <span class="str">"madam"</span> reversed is still <span class="str">"madam"</span>; <span class="str">"hello"</span> reversed is <span class="str">"olleh"</span>, which doesn't match.`
+},
+{ section:"technical", type:"coding", points:8,
+  file:"T5_Polymorphism.java", title:"Compute a circle's area with polymorphism",
+  problem:`Write a complete Java program with a <b>Shape</b> base class and a <b>Circle</b> subclass that overrides an <b>area()</b> method using <b>3.14 × r × r</b>. Read the radius as a <b>double</b> from standard input, create the Circle through a <b>Shape</b> reference, and print the result of calling <b>area()</b> on it.`,
+  starter:`import java.util.*;
+
+class Shape {
+    double area() { return 0; }
+}
+
+class Circle extends Shape {
+    double radius;
+    Circle(double r) { radius = r; }
+    // TODO: override area() to return 3.14 * radius * radius
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+        double r = sc.nextDouble();
+
+        // TODO: create the Circle through a Shape reference
+        // and print s.area()
+
+    }
+}`,
+  testCases:[
+    { input:"5", expected:"78.5" },
+    { input:"2", expected:"12.56" }
+  ],
+  explanation:`A <span class="tp">Shape</span> reference holding a <span class="tp">Circle</span> still calls the overridden <span class="mt">area()</span> at runtime (dynamic dispatch). <span class="nm">3.14 × 5 × 5 = 78.5</span> and <span class="nm">3.14 × 2 × 2 = 12.56</span>.`
+}
+];
+
+const TOTAL_TIME = 90 * 60; // 1:30:00
+const TOTAL_POINTS = questions.reduce((s,q)=>s+q.points,0);
+
+/* ================= STATE ================= */
+let candidateName = "";
+let currentQ = 0;
+let answers = new Array(questions.length).fill(null); // mcq: option index | coding: {code, results, tested, testedCode}
+let timeLeft = TOTAL_TIME;
+let timerInterval = null;
+let submitted = false;
+
+/* ================= ELEMENTS ================= */
+const screenStart = document.getElementById('screen-start');
+const screenTest = document.getElementById('screen-test');
+const screenResults = document.getElementById('screen-results');
+const nameInput = document.getElementById('candidateName');
+const startBtn = document.getElementById('startBtn');
+const loadingOverlay = document.getElementById('loadingOverlay');
+
+nameInput.addEventListener('input', () => { startBtn.disabled = nameInput.value.trim().length === 0; });
+nameInput.addEventListener('keydown', (e) => { if(e.key === 'Enter' && !startBtn.disabled) startTest(); });
+startBtn.addEventListener('click', startTest);
+
+function showScreen(el){
+  [screenStart, screenTest, screenResults].forEach(s => s.classList.remove('active'));
+  el.classList.add('active');
+}
+
+/* ================= START ================= */
+function startTest(){
+  candidateName = nameInput.value.trim() || "Candidate";
+  loadingOverlay.classList.add('active');
+  setTimeout(() => {
+    loadingOverlay.classList.remove('active');
+    document.getElementById('candNameDisplay').textContent = candidateName;
+    showScreen(screenTest);
+    buildTabs();
+    buildQNav();
+    renderQuestion(0);
+    timerInterval = setInterval(tick, 1000);
+  }, 1300);
+}
+
+/* ================= TIMER ================= */
+function formatTime(totalSeconds){
+  const s = Math.max(totalSeconds,0);
+  const h = Math.floor(s/3600);
+  const m = Math.floor((s%3600)/60).toString().padStart(2,'0');
+  const sec = (s%60).toString().padStart(2,'0');
+  return h > 0 ? `${h}:${m}:${sec}` : `${m}:${sec}`;
+}
+function tick(){
+  timeLeft--;
+  const clock = document.getElementById('clockDisplay');
+  const box = document.getElementById('timerBox');
+  clock.textContent = formatTime(timeLeft);
+  box.classList.remove('warn','danger');
+  if(timeLeft <= 60) box.classList.add('danger');
+  else if(timeLeft <= 300) box.classList.add('warn');
+  if(timeLeft <= 0){ clearInterval(timerInterval); submitTest(true); }
+}
+
+/* ================= BUILD TABS / NAV ================= */
+function buildTabs(){
+  const row = document.getElementById('tabsRow');
+  row.innerHTML = '';
+  questions.forEach((q, i) => {
+    const tab = document.createElement('div');
+    tab.className = 'tab' + (i === currentQ ? ' active' : '');
+    tab.id = 'tab-'+i;
+    tab.innerHTML = `<span class="dotstat"></span>${q.file}`;
+    row.appendChild(tab);
+  });
+}
+function buildQNav(){
+  const list1 = document.getElementById('qnavList1');
+  const list2 = document.getElementById('qnavList2');
+  list1.innerHTML = ''; list2.innerHTML = '';
+  questions.forEach((q, i) => {
+    const item = document.createElement('div');
+    item.className = 'qnav-item';
+    item.id = 'qnav-'+i;
+    item.innerHTML = `<span class="num">${i+1}</span><span>${q.file.split('_')[0]}</span>`;
+    item.addEventListener('click', () => renderQuestion(i));
+    (q.section === 'logical' ? list1 : list2).appendChild(item);
+  });
+}
+function refreshNavStates(){
+  questions.forEach((q, i) => {
+    const tab = document.getElementById('tab-'+i);
+    const nav = document.getElementById('qnav-'+i);
+    const isAnswered = q.type==='mcq' ? answers[i] !== null : (answers[i] && answers[i].code && answers[i].code.trim() !== '');
+    tab.classList.toggle('active', i === currentQ);
+    tab.classList.toggle('done', isAnswered);
+    nav.classList.toggle('current', i === currentQ);
+    nav.classList.toggle('answered', isAnswered);
+  });
+}
+
+/* ================= CODE EXECUTION (Piston public API) ================= */
+async function runOnPiston(code, stdin){
+  const resp = await fetch('https://emkc.org/api/v2/piston/execute', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      language: 'java',
+      version: '*',
+      files: [{ name: 'Main.java', content: code }],
+      stdin: stdin || ''
+    })
+  });
+  if(!resp.ok) throw new Error('execution service error');
+  return resp.json();
+}
+
+function renderTestResults(idx){
+  const q = questions[idx];
+  const a = answers[idx];
+  const resultsDiv = document.getElementById('testResults');
+  if(a && a.results && a.results.length === q.testCases.length){
+    resultsDiv.innerHTML = q.testCases.map((tc, i) => {
+      const pass = a.results[i];
+      return `<div class="test-case ${pass?'pass':'fail'}">
+        <div class="tc-head">Test Case ${i+1} <span class="tc-status">${pass?'✓ PASS':'✗ FAIL'}</span></div>
+        <div class="tc-row">Input: <code>${tc.input || '(none)'}</code></div>
+        <div class="tc-row">Expected: <code>${tc.expected}</code></div>
+      </div>`;
+    }).join('');
+  } else {
+    resultsDiv.innerHTML = '<div class="test-hint">// run your code to compile it and check it against both test cases</div>';
+  }
+}
+
+async function gradeCodingQuestion(idx, code, opts){
+  opts = opts || {};
+  const silent = !!opts.silent;
+  const q = questions[idx];
+  const resultsDiv = silent ? null : document.getElementById('testResults');
+
+  if(resultsDiv){
+    resultsDiv.innerHTML = q.testCases.map((tc, i) =>
+      `<div class="test-case pending" id="tc-${i}">
+        <div class="tc-head">Test Case ${i+1} <span class="tc-status">running…</span></div>
+      </div>`
+    ).join('');
+  }
+
+  const results = [];
+  for(let i = 0; i < q.testCases.length; i++){
+    const tc = q.testCases[i];
+    let pass = false, hasError = false, errText = '', outText = '';
+    try{
+      const data = await runOnPiston(code, tc.input);
+      const compileFailed = data.compile && data.compile.code !== 0;
+      const compileErr = (data.compile && data.compile.stderr) || '';
+      const runErr = (data.run && data.run.stderr) || '';
+      const stdout = (data.run && data.run.stdout) || '';
+      hasError = !!compileFailed || compileErr.trim() !== '';
+      errText = compileErr || runErr || 'Compilation/runtime error';
+      outText = stdout;
+      pass = !hasError && normalize(stdout) === normalize(tc.expected);
+    } catch(e){
+      hasError = true;
+      errText = 'Could not reach the code execution service — check your connection and try again.';
+    }
+    results.push(pass);
+    if(resultsDiv){
+      const tcEl = document.getElementById('tc-'+i);
+      tcEl.className = 'test-case ' + (pass ? 'pass' : 'fail');
+      tcEl.innerHTML = `
+        <div class="tc-head">Test Case ${i+1} <span class="tc-status">${pass?'✓ PASS':'✗ FAIL'}</span></div>
+        <div class="tc-row">Input: <code>${tc.input || '(none)'}</code></div>
+        <div class="tc-row">Expected: <code>${tc.expected}</code></div>
+        <div class="tc-row">Your output: <code>${hasError ? errText : (outText.trim() || '(no output)')}</code></div>`;
+    }
+  }
+
+  answers[idx] = answers[idx] || {};
+  answers[idx].code = code;
+  answers[idx].results = results;
+  answers[idx].tested = true;
+  answers[idx].testedCode = code;
+  refreshNavStates();
+  return results;
+}
+
+document.getElementById('runTestsBtn').addEventListener('click', async () => {
+  const btn = document.getElementById('runTestsBtn');
+  const code = document.getElementById('codeInput').value;
+  btn.disabled = true;
+  btn.textContent = '⏳ Compiling & running…';
+  try{
+    await gradeCodingQuestion(currentQ, code);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '▶ Run & Test Code';
+  }
+});
+
+/* ================= RENDER QUESTION ================= */
+function renderQuestion(idx){
+  currentQ = idx;
+  const q = questions[idx];
+  document.getElementById('qtag').textContent = `Question ${idx+1} / ${questions.length} · ${q.section === 'logical' ? 'Part 1: Logical' : 'Part 2: Technical Program'}`;
+  document.getElementById('qtitle').textContent = q.title;
+  document.getElementById('qpts').textContent = `${q.points} pts`;
+  document.getElementById('ceFileName').textContent = q.file;
+
+  const codeLines = document.getElementById('codeLines');
+  const problemStatement = document.getElementById('problemStatement');
+  const mcqArea = document.getElementById('mcqArea');
+  const codingArea = document.getElementById('codingArea');
+  const ppLabel = document.getElementById('ppLabel');
+
+  if(q.type === 'mcq'){
+    codeLines.style.display = '';
+    problemStatement.style.display = 'none';
+    codeLines.innerHTML = q.code.map((line, i) =>
+      `<div class="code-line"><span class="ln">${i+1}</span><span class="code-content">${line}</span></div>`
+    ).join('');
+    ppLabel.innerHTML = '<span class="car">&gt;</span> Predict the console output';
+    mcqArea.style.display = 'block';
+    codingArea.style.display = 'none';
+    const letters = ['A','B','C','D'];
+    mcqArea.innerHTML = q.options.map((opt, i) => `
+      <div class="opt ${answers[idx]===i ? 'selected':''}" data-i="${i}">
+        <span class="box">${answers[idx]===i ? '✓':''}</span>
+        <span class="otag">${letters[i]}.</span>
+        <span>${opt}</span>
+      </div>`).join('');
+    mcqArea.querySelectorAll('.opt').forEach(el => {
+      el.addEventListener('click', () => { answers[idx] = parseInt(el.dataset.i); renderQuestion(idx); });
+    });
+  } else {
+    codeLines.style.display = 'none';
+    problemStatement.style.display = 'block';
+    problemStatement.innerHTML = q.problem;
+    ppLabel.innerHTML = '<span class="car">&gt;</span> Write your solution and run it against the test cases';
+    mcqArea.style.display = 'none';
+    codingArea.style.display = 'block';
+
+    const codeInput = document.getElementById('codeInput');
+    const a = answers[idx];
+    codeInput.value = (a && typeof a.code === 'string') ? a.code : q.starter;
+    codeInput.oninput = () => {
+      answers[idx] = answers[idx] || {};
+      answers[idx].code = codeInput.value;
+      refreshNavStates();
+    };
+
+    renderTestResults(idx);
+  }
+
+  document.getElementById('prevBtn').disabled = idx === 0;
+  const isLast = idx === questions.length - 1;
+  document.getElementById('nextBtn').style.display = isLast ? 'none' : 'inline-block';
+  document.getElementById('submitBtn').style.display = isLast ? 'inline-block' : 'none';
+
+  refreshNavStates();
+  document.querySelector('.main-panel').scrollTop = 0;
+}
+
+document.getElementById('prevBtn').addEventListener('click', () => { if(currentQ > 0) renderQuestion(currentQ - 1); });
+document.getElementById('nextBtn').addEventListener('click', () => { if(currentQ < questions.length - 1) renderQuestion(currentQ + 1); });
+document.getElementById('submitBtn').addEventListener('click', () => submitTest(false));
+
+/* ================= GRADING ================= */
+function normalize(str){
+  return (str || '').trim().replace(/\s+/g, ' ');
+}
+function isCorrect(q, userAnswer){
+  if(q.type === 'mcq') return userAnswer === q.correct;
+  if(!userAnswer || !userAnswer.results || !userAnswer.results.length) return false;
+  return userAnswer.results.length === q.testCases.length && userAnswer.results.every(r => r === true);
+}
+
+/* ================= SUBMIT / RESULTS ================= */
+async function submitTest(auto){
+  if(submitted) return;
+  submitted = true;
+  clearInterval(timerInterval);
+
+  const anyCodingToGrade = questions.some((q, i) =>
+    q.type !== 'mcq' && answers[i] && answers[i].code && answers[i].code.trim() !== '' &&
+    (!answers[i].tested || answers[i].testedCode !== answers[i].code)
+  );
+  if(anyCodingToGrade){
+    loadingOverlay.classList.add('active');
+    const loadText = document.querySelector('#loadingOverlay .load-text');
+    loadText.innerHTML = 'Compiling &amp; grading your code<span class="dots"></span>';
+  }
+  for(let i = 0; i < questions.length; i++){
+    const q = questions[i];
+    if(q.type === 'mcq') continue;
+    const a = answers[i];
+    if(!a || !a.code || a.code.trim() === ''){
+      answers[i] = a || {};
+      answers[i].results = [];
+      continue;
+    }
+    if(!a.tested || a.testedCode !== a.code){
+      await gradeCodingQuestion(i, a.code, { silent: true });
+    }
+  }
+  if(anyCodingToGrade) loadingOverlay.classList.remove('active');
+
+  let score = 0, part1Correct = 0, part2Correct = 0;
+  questions.forEach((q, i) => {
+    if(isCorrect(q, answers[i])){
+      score += q.points;
+      if(q.section === 'logical') part1Correct++; else part2Correct++;
+    }
+  });
+
+  document.getElementById('scoreBig').textContent = score;
+  const ring = document.getElementById('scoreRing');
+  const pct = score / TOTAL_POINTS;
+  ring.style.borderColor = pct >= 0.75 ? 'var(--green)' : pct >= 0.4 ? 'var(--amber)' : 'var(--red)';
+
+  const timeUsed = TOTAL_TIME - timeLeft;
+  document.getElementById('resultsGreeting').textContent = auto ? `Time's up, ${candidateName}.` : `Nice work, ${candidateName}.`;
+
+  let verdict;
+  if(score === TOTAL_POINTS) verdict = "Clean build — every question matched the JVM exactly.";
+  else if(pct >= 0.7) verdict = "Solid run, with a few edge cases worth revisiting.";
+  else if(pct >= 0.4) verdict = "Decent attempt — the explanations below walk through what the JVM actually does.";
+  else verdict = "A rough compile — worth another pass through the explanations below.";
+  document.getElementById('verdictText').innerHTML =
+    `<b>${verdict}</b><br>Time used: ${formatTime(timeUsed)} of ${formatTime(TOTAL_TIME)}${auto ? ' <span style="color:var(--red)">(auto-submitted)</span>' : ''}`;
+
+  document.getElementById('bdPart1').innerHTML = `${part1Correct}<span>/15 correct</span>`;
+  document.getElementById('bdPart2').innerHTML = `${part2Correct}<span>/5 correct</span>`;
+  document.getElementById('bdTime').textContent = formatTime(timeUsed);
+
+  const log = document.getElementById('buildLog');
+  let logLines = [`$ ./submit.sh`, `Compiling ${questions.length} files...`];
+  questions.forEach((q, i) => {
+    const pass = isCorrect(q, answers[i]);
+    logLines.push(`[${pass ? '<span class="ok">PASS</span>' : '<span class="fail">FAIL</span>'}] ${q.file} <span style="color:#3d4552">(+${pass?q.points:0} pts)</span>`);
+  });
+  logLines.push(score === TOTAL_POINTS ? `BUILD SUCCESSFUL — ${score}/${TOTAL_POINTS} points` : `BUILD FINISHED — ${score}/${TOTAL_POINTS} points`);
+  log.innerHTML = logLines.join('<br>');
+
+  const letters = ['A','B','C','D'];
+  const reviewList = document.getElementById('reviewList');
+  reviewList.innerHTML = questions.map((q, i) => {
+    const pass = isCorrect(q, answers[i]);
+    let userAnsHtml, correctAnsHtml;
+    if(q.type === 'mcq'){
+      const ui = answers[i];
+      userAnsHtml = ui === null ? '— not answered —' : `${letters[ui]}. ${q.options[ui]}`;
+      correctAnsHtml = `${letters[q.correct]}. ${q.options[q.correct]}`;
+    } else {
+      const a = answers[i];
+      const hasCode = a && a.code && a.code.trim() !== '';
+      if(!hasCode){
+        userAnsHtml = '— not answered —';
+      } else {
+        const results = (a && a.results) || [];
+        userAnsHtml = q.testCases.map((tc, ti) => `Test ${ti+1}: ${results[ti] ? 'PASS' : 'FAIL'}`).join(' &nbsp;·&nbsp; ');
+      }
+      correctAnsHtml = 'Both test cases pass';
+    }
+    return `
+    <div class="review-item">
+      <div class="review-head">
+        <span class="rt">${q.file}</span>
+        <span class="badge ${pass?'pass':'fail'}">${pass?'PASS':'FAIL'} · ${pass?q.points:0}/${q.points} pts</span>
+      </div>
+      <div class="review-body">
+        <div class="rrow">Your answer: <b>${userAnsHtml}</b></div>
+        <div class="rrow">Correct output: <b>${correctAnsHtml}</b></div>
+        <div class="expl"><span class="cm">// why</span><br>${q.explanation}</div>
+      </div>
+    </div>`;
+  }).join('');
+
+  showScreen(screenResults);
+  window.scrollTo(0,0);
+}
+
+document.getElementById('restartBtn').addEventListener('click', () => {
+  currentQ = 0;
+  answers = new Array(questions.length).fill(null);
+  timeLeft = TOTAL_TIME;
+  submitted = false;
+  nameInput.value = '';
+  startBtn.disabled = true;
+  document.getElementById('clockDisplay').textContent = formatTime(TOTAL_TIME);
+  document.getElementById('timerBox').classList.remove('warn','danger');
+  showScreen(screenStart);
+});
+</script>
+</body>
+</html>
